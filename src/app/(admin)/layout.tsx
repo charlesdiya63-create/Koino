@@ -1,6 +1,6 @@
 'use client'
 
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import {
   LayoutDashboard,
@@ -10,78 +10,83 @@ import {
   Settings,
   LogOut,
 } from 'lucide-react'
+import { createClient } from '@/lib/supabase/client'
 
 const navItems = [
-  { href: '/admin', icon: LayoutDashboard, label: 'Overview' },
-  { href: '/admin/kyc', icon: ShieldCheck, label: 'KYC' },
-  { href: '/admin/users', icon: Users, label: 'Users' },
-  { href: '/admin/transactions', icon: ArrowLeftRight, label: 'Transactions' },
-  { href: '/admin/settings', icon: Settings, label: 'Settings' },
+  { href: '/admin',              icon: LayoutDashboard, label: 'Overview' },
+  { href: '/admin/kyc',          icon: ShieldCheck,     label: 'KYC Queue' },
+  { href: '/admin/users',        icon: Users,           label: 'Users' },
+  { href: '/admin/transactions', icon: ArrowLeftRight,  label: 'Transactions' },
+  { href: '/admin/settings',     icon: Settings,        label: 'Settings' },
 ]
 
-export default function AdminLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
+  const router   = useRouter()
+
+  async function handleSignOut() {
+    const supabase = createClient()
+    await supabase.auth.signOut()
+    router.push('/login')
+  }
 
   return (
-    <div
-      className="flex min-h-screen"
-      style={{ backgroundColor: 'var(--color-bg)' }}
-    >
-      {/* Fixed sidebar */}
-      <aside
-        className="fixed left-0 top-0 h-full w-[200px] flex flex-col z-40"
-        style={{
-          backgroundColor: 'var(--color-surface)',
-          borderRight: '1px solid var(--color-border)',
-        }}
-      >
+    <div style={{ display: 'flex', minHeight: '100vh', backgroundColor: 'var(--color-bg)' }}>
+      {/* ── Fixed sidebar ───────────────────────────────────────────── */}
+      <aside style={{
+        position: 'fixed', left: 0, top: 0, height: '100%', width: 240,
+        display: 'flex', flexDirection: 'column', zIndex: 40,
+        backgroundColor: 'var(--color-surface)',
+        borderRight: '1px solid var(--color-border)',
+      }}>
         {/* Logo */}
-        <div
-          className="flex items-center px-5 py-5"
-          style={{ borderBottom: '1px solid var(--color-border)' }}
-        >
-          <span
-            style={{
-              color: 'var(--color-primary)',
-              fontSize: 'var(--text-xl)',
-              fontWeight: '700',
-              letterSpacing: '-0.02em',
-            }}
-          >
+        <div style={{
+          display: 'flex', alignItems: 'center', gap: 10,
+          padding: '20px 20px',
+          borderBottom: '1px solid var(--color-border)',
+        }}>
+          <span style={{
+            color: 'var(--color-primary)', fontSize: 'var(--text-xl)',
+            fontWeight: 800, letterSpacing: '-0.03em',
+          }}>
             Koino
           </span>
-          <span
-            className="ml-2 px-2 py-0.5 rounded text-xs font-medium"
-            style={{
-              backgroundColor: 'var(--color-surface-elevated)',
-              color: 'var(--color-text-tertiary)',
-              fontSize: '10px',
-            }}
-          >
-            Admin
+          <span style={{
+            backgroundColor: 'rgba(20,184,166,0.12)',
+            color: 'var(--color-primary)',
+            fontSize: 10, fontWeight: 700, padding: '2px 8px',
+            borderRadius: 'var(--radius-full)',
+            letterSpacing: '0.05em',
+          }}>
+            ADMIN
           </span>
         </div>
 
         {/* Nav links */}
-        <nav className="flex-1 px-3 py-4 space-y-1">
+        <nav style={{ flex: 1, padding: '16px 12px', display: 'flex', flexDirection: 'column', gap: 4 }}>
           {navItems.map(({ href, icon: Icon, label }) => {
-            const isActive = pathname === href || (href !== '/admin' && pathname.startsWith(href))
+            const isActive =
+              href === '/admin'
+                ? pathname === '/admin'
+                : pathname === href || pathname.startsWith(href + '/')
             return (
               <Link
                 key={href}
                 href={href}
-                className="flex items-center gap-3 px-3 py-2.5 rounded-md transition-colors"
                 style={{
-                  backgroundColor: isActive ? 'var(--color-surface-elevated)' : 'transparent',
-                  color: isActive ? 'var(--color-text-primary)' : 'var(--color-text-secondary)',
+                  display: 'flex', alignItems: 'center', gap: 10,
+                  padding: '10px 12px', borderRadius: 'var(--radius-md)',
+                  textDecoration: 'none',
+                  backgroundColor: isActive ? 'var(--color-primary-light)' : 'transparent',
+                  color: isActive ? 'var(--color-primary)' : 'var(--color-text-secondary)',
+                  transition: 'background-color var(--transition-fast)',
                 }}
               >
-                <Icon size={16} />
-                <span style={{ fontSize: 'var(--text-sm)', fontWeight: isActive ? '600' : '400' }}>
+                <Icon size={16} strokeWidth={isActive ? 2.5 : 2} />
+                <span style={{
+                  fontSize: 'var(--text-sm)',
+                  fontWeight: isActive ? 600 : 400,
+                }}>
                   {label}
                 </span>
               </Link>
@@ -89,21 +94,30 @@ export default function AdminLayout({
           })}
         </nav>
 
-        {/* Logout */}
-        <div className="px-3 py-4" style={{ borderTop: '1px solid var(--color-border)' }}>
+        {/* Sign out */}
+        <div style={{ padding: '12px 12px 20px', borderTop: '1px solid var(--color-border)' }}>
           <button
-            className="flex items-center gap-3 px-3 py-2.5 rounded-md w-full transition-colors"
-            style={{ color: 'var(--color-text-secondary)' }}
+            onClick={handleSignOut}
+            style={{
+              display: 'flex', alignItems: 'center', gap: 10,
+              padding: '10px 12px', borderRadius: 'var(--radius-md)',
+              width: '100%', background: 'none', border: 'none',
+              cursor: 'pointer', color: 'var(--color-text-secondary)',
+              fontSize: 'var(--text-sm)',
+              transition: 'color var(--transition-fast)',
+            }}
           >
             <LogOut size={16} />
-            <span style={{ fontSize: 'var(--text-sm)' }}>Sign out</span>
+            Sign out
           </button>
         </div>
       </aside>
 
-      {/* Main content — offset by sidebar width */}
-      <main className="flex-1 ml-[200px] p-8">
-        {children}
+      {/* ── Main content ────────────────────────────────────────────── */}
+      <main style={{ flex: 1, marginLeft: 240, minHeight: '100vh' }}>
+        <div style={{ maxWidth: 1280, padding: '36px 40px' }}>
+          {children}
+        </div>
       </main>
     </div>
   )
