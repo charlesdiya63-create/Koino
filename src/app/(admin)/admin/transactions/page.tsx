@@ -121,7 +121,12 @@ export default function AdminTransactionsPage() {
     try {
       const MAX = 10000
       const rows = transactions.slice(0, MAX)
-      const headers = ['id', 'user', 'type', 'status', 'from_asset', 'from_amount', 'to_asset', 'to_amount', 'fee_amount', 'created_at']
+      const headers = ['id', 'user', 'type', 'status', 'from_asset', 'from_amount', 'to_asset', 'to_amount', 'fee_asset', 'fee_amount', 'destination_address', 'network', 'memo', 'created_at']
+      const meta = (tx: typeof rows[number], key: string) => {
+        const m = tx.metadata as Record<string, unknown> | null
+        const v = m && typeof m === 'object' ? m[key] : null
+        return typeof v === 'string' ? v : ''
+      }
       const csv = [
         headers.join(','),
         ...rows.map((tx) =>
@@ -134,9 +139,17 @@ export default function AdminTransactionsPage() {
             tx.from_amount ?? '',
             tx.to_asset ?? '',
             tx.to_amount ?? '',
+            tx.fee_asset ?? '',
             tx.fee_amount,
+            meta(tx, 'destination_address'),
+            meta(tx, 'network'),
+            meta(tx, 'memo'),
             tx.created_at,
-          ].join(',')
+          ].map((v) => {
+            // CSV-escape values that contain commas/quotes
+            const str = String(v ?? '')
+            return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str
+          }).join(',')
         ),
       ].join('\n')
 

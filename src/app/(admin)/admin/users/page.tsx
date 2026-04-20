@@ -32,22 +32,13 @@ export default function AdminUsersPage() {
     setLoading(true)
     const supabase = createClient()
 
-    let req = supabase
-      .from('profiles')
-      .select('id, username, display_name, role, kyc_status, is_active, created_at')
-      .eq('role', 'user')
-      .order('created_at', { ascending: false })
-      .limit(200)
+    const { data, error } = await supabase.rpc('admin_list_users', {
+      p_search:     query.trim() || null,
+      p_kyc_status: kycFilter === 'all' ? null : kycFilter,
+      p_active:     activeFilter === 'all' ? null : activeFilter,
+      p_limit:      200,
+    })
 
-    if (kycFilter !== 'all') req = req.eq('kyc_status', kycFilter)
-    if (activeFilter === 'active')  req = req.eq('is_active', true)
-    if (activeFilter === 'frozen')  req = req.eq('is_active', false)
-
-    if (query.trim()) {
-      req = req.or(`username.ilike.%${query}%,display_name.ilike.%${query}%`)
-    }
-
-    const { data, error } = await req
     if (!error) setUsers((data ?? []) as UserRow[])
     setLoading(false)
   }, [kycFilter, activeFilter])
@@ -80,7 +71,7 @@ export default function AdminUsersPage() {
           }} />
           <input
             type="text"
-            placeholder="Search by username or name…"
+            placeholder="Search by email, username, or name…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             style={{

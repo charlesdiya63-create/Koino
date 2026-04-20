@@ -3,7 +3,7 @@ import { createServerClient } from '@supabase/ssr'
 import { updateSession } from '@/lib/supabase/middleware'
 
 // Routes that never require auth
-const PUBLIC_ROUTES = ['/', '/login', '/register']
+const PUBLIC_ROUTES = ['/', '/login', '/register', '/admin/login']
 // KYC sub-routes — auth required but no KYC guard applied here (guards applied per-destination below)
 const KYC_ROUTES = ['/kyc', '/kyc/pending', '/kyc/rejected', '/kyc/username']
 
@@ -19,13 +19,14 @@ export async function middleware(request: NextRequest) {
   const { supabaseResponse, user } = await updateSession(request)
   const pathname = request.nextUrl.pathname
 
-  // Always allow webhooks
+  // Always allow webhooks and auth callbacks
   if (pathname.startsWith('/api/webhooks')) return NextResponse.next()
+  if (pathname.startsWith('/auth/')) return NextResponse.next()
 
-  // Unauthenticated → login (except public routes)
+  // Unauthenticated → login (admin routes go to admin login, others to user login)
   if (!user && !isPublic(pathname)) {
     const url = request.nextUrl.clone()
-    url.pathname = '/login'
+    url.pathname = pathname.startsWith('/admin') ? '/admin/login' : '/login'
     return NextResponse.redirect(url)
   }
 
@@ -36,11 +37,31 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
-  // For authenticated users on protected routes, check KYC state
+  // Authenticated users on admin login → bounce to /admin if admin, /dashboard otherwise
+  if (user && pathname === '/admin/login') {
+    const profile = await fetchProfile(user.id, request)
+    const url = request.nextUrl.clone()
+    url.pathname = profile?.role === 'admin' ? '/admin' : '/dashboard'
+    return NextResponse.redirect(url)
+  }
+
+  // For authenticated users on protected routes, check role + KYC state
   if (user && !isPublic(pathname) && !isKycRoute(pathname)) {
     const profile = await fetchProfile(user.id, request)
 
-    if (profile) {
+    // ── Admin users ───────────────────────────────────────────────
+    // Admins skip all KYC checks. Non-admins are forced to re-auth at /admin/login.
+    if (pathname.startsWith('/admin')) {
+      if (!profile || profile.role !== 'admin') {
+        // Sign them out of the non-admin session and send to admin login
+        return redirectTo(request, '/admin/login')
+      }
+      // Admin is verified — allow through without any KYC gate
+      return supabaseResponse
+    }
+
+    // ── Regular users — enforce KYC gate ─────────────────────────
+    if (profile && profile.role !== 'admin') {
       const { kyc_status, username } = profile
 
       // Not yet submitted → start KYC
@@ -58,14 +79,6 @@ export async function middleware(request: NextRequest) {
       // Approved but no username yet
       if (kyc_status === 'approved' && !username) {
         return redirectTo(request, '/kyc/username')
-      }
-    }
-
-    // Admin-only routes
-    if (pathname.startsWith('/admin')) {
-      const profile = await fetchProfile(user.id, request)
-      if (!profile || profile.role !== 'admin') {
-        return redirectTo(request, '/dashboard')
       }
     }
   }

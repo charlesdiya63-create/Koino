@@ -1,7 +1,20 @@
-export default function Home() {
-  return (
-    <div className="flex min-h-screen items-center justify-center">
-      <h1 className="text-2xl font-semibold text-text-primary">Koino</h1>
-    </div>
-  )
+import { createClient } from '@/lib/supabase/server'
+import Landing from '@/components/features/landing/Landing'
+
+export const dynamic = 'force-dynamic'
+
+export default async function RootPage() {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+
+  // If authenticated, still show the landing page but with a
+  // "Go to dashboard" CTA instead of "Sign in / Get started".
+  let role: 'admin' | 'user' | null = null
+  if (user) {
+    const { data: profile } = await supabase
+      .from('profiles').select('role').eq('id', user.id).single()
+    role = (profile?.role as 'admin' | 'user' | null) ?? 'user'
+  }
+
+  return <Landing isAuthenticated={!!user} role={role} />
 }

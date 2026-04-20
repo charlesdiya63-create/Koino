@@ -1,5 +1,6 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { Users, ShieldCheck, ArrowLeftRight, TrendingUp } from 'lucide-react'
+import RefreshRatesButton from './RefreshRatesButton'
 
 // Force dynamic rendering — stats must be fresh on every request
 export const dynamic = 'force-dynamic'
@@ -48,16 +49,19 @@ export default async function AdminOverviewPage() {
 
   return (
     <div>
-      <div style={{ marginBottom: 32 }}>
-        <h1 style={{
-          fontSize: 'var(--text-2xl)', fontWeight: 800,
-          color: 'var(--color-text-primary)', margin: '0 0 6px',
-        }}>
-          Overview
-        </h1>
-        <p style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)', margin: 0 }}>
-          Platform snapshot — updated on page load
-        </p>
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', marginBottom: 32 }}>
+        <div>
+          <h1 style={{
+            fontSize: 'var(--text-2xl)', fontWeight: 800,
+            color: 'var(--color-text-primary)', margin: '0 0 6px',
+          }}>
+            Overview
+          </h1>
+          <p style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)', margin: 0 }}>
+            Platform snapshot — updated on page load
+          </p>
+        </div>
+        <RefreshRatesButton />
       </div>
 
       {/* Stat cards */}

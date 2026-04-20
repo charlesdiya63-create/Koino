@@ -24,7 +24,7 @@ export default async function UsernamePage() {
       <div style={{ marginBottom: 28, textAlign: 'center' }}>
         <div style={{
           width: 56, height: 56, borderRadius: '50%',
-          backgroundColor: 'rgba(16,185,129,0.1)',
+          backgroundColor: 'rgba(20,184,166,0.1)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           margin: '0 auto 16px',
         }}>

@@ -87,7 +87,7 @@ export default function KYCStep1({ userId, onComplete }: KYCStep1Props) {
           padding: '32px 24px',
           textAlign: 'center',
           cursor: file ? 'default' : 'pointer',
-          backgroundColor: dragging ? 'rgba(16,185,129,0.05)' : 'var(--color-surface-elevated)',
+          backgroundColor: dragging ? 'rgba(20,184,166,0.05)' : 'var(--color-surface-elevated)',
           transition: 'border-color var(--transition-fast), background-color var(--transition-fast)',
         }}
       >

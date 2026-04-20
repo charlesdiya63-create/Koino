@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { Card } from '@/components/ui/Card'
 import KYCForm from '@/components/features/kyc/KYCForm'
+import Logo from '@/components/layout/Logo'
 
 export default async function KYCPage() {
   const supabase = await createClient()
@@ -12,9 +13,9 @@ export default async function KYCPage() {
   return (
     <Card>
       <div style={{ marginBottom: 28, textAlign: 'center' }}>
-        <span style={{ fontSize: 'var(--text-2xl)', fontWeight: 700, color: 'var(--color-primary)', letterSpacing: '-0.5px' }}>
-          Koino
-        </span>
+        <div style={{ display: 'flex', justifyContent: 'center' }}>
+          <Logo size={40} href="/" />
+        </div>
         <h1 style={{ fontSize: 'var(--text-xl)', fontWeight: 600, color: 'var(--color-text-primary)', margin: '12px 0 4px' }}>
           Verify your identity
         </h1>

@@ -1,14 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
 
-const SUPPORTED_CRYPTO = ['BTC', 'ETH', 'USDT', 'BNB', 'DOGE']
-const COINGECKO_IDS: Record<string, string> = {
-  BTC: 'bitcoin',
-  ETH: 'ethereum',
-  USDT: 'tether',
-  BNB: 'binancecoin',
-  DOGE: 'dogecoin',
-}
-
 // Server-side Supabase client (uses service role for upsert)
 function getSupabaseAdmin() {
   return createClient(
@@ -18,35 +9,57 @@ function getSupabaseAdmin() {
 }
 
 /**
- * Fetch current crypto prices in USD from CoinGecko and USD/NGN rate
- * from Open Exchange Rates, then cache in Supabase exchange_rates table.
+ * Fetch current crypto prices in USD from CoinGecko (for every asset
+ * in `platform_assets` that has a `coingecko_id`), plus the USD/NGN
+ * rate from Open Exchange Rates, and cache everything in the
+ * `exchange_rates` table.
  */
-export async function refreshExchangeRates(): Promise<void> {
+export async function refreshExchangeRates(): Promise<{ inserted: number }> {
   const supabase = getSupabaseAdmin()
 
-  // Fetch crypto prices in USD from CoinGecko
-  const ids = Object.values(COINGECKO_IDS).join(',')
+  // 1. Dynamically pull the asset list from platform_assets
+  const { data: assets, error } = await supabase
+    .from('platform_assets')
+    .select('symbol, coingecko_id, group_symbol')
+    .eq('is_active', true)
+
+  if (error) throw error
+
+  // Build symbol → coingecko_id map, skipping fiat (NGN) and children that
+  // share their parent's rate (they don't own wallets).
+  const assetMap = new Map<string, string>()
+  for (const a of assets ?? []) {
+    if (!a.coingecko_id) continue
+    if (a.symbol === 'NGN') continue
+    if (a.group_symbol) continue // children use parent rate via symbol
+    assetMap.set(a.symbol, a.coingecko_id)
+  }
+
+  if (assetMap.size === 0) {
+    throw new Error('No assets with coingecko_id configured')
+  }
+
+  // 2. Fetch prices from CoinGecko in a single call
+  const ids = Array.from(new Set(assetMap.values())).join(',')
   const cgUrl = `https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd`
 
   const cgRes = await fetch(cgUrl, {
     headers: { Accept: 'application/json' },
-    next: { revalidate: 0 },
+    cache: 'no-store',
   })
-
   if (!cgRes.ok) {
     throw new Error(`CoinGecko API error: ${cgRes.status}`)
   }
+  const cgData = (await cgRes.json()) as Record<string, { usd?: number }>
 
-  const cgData = (await cgRes.json()) as Record<string, { usd: number }>
-
-  // Fetch USD/NGN rate
-  let usdToNgn = 1600 // fallback rate
+  // 3. USD → NGN rate (fallback if OXR key missing/fails)
+  let usdToNgn = 1600
   try {
     const oxrKey = process.env.EXCHANGE_RATE_API_KEY
     if (oxrKey) {
       const oxrRes = await fetch(
         `https://openexchangerates.org/api/latest.json?app_id=${oxrKey}&symbols=NGN`,
-        { next: { revalidate: 0 } }
+        { cache: 'no-store' }
       )
       if (oxrRes.ok) {
         const oxrData = (await oxrRes.json()) as { rates: { NGN: number } }
@@ -57,7 +70,7 @@ export async function refreshExchangeRates(): Promise<void> {
     console.warn('OXR rate fetch failed, using fallback NGN rate')
   }
 
-  // Build upsert rows for each crypto → USD and → NGN
+  // 4. Build upsert rows
   const rows: {
     base_asset: string
     quote_asset: string
@@ -65,47 +78,35 @@ export async function refreshExchangeRates(): Promise<void> {
     source: string
     fetched_at: string
   }[] = []
-
   const now = new Date().toISOString()
 
-  for (const [symbol, cgId] of Object.entries(COINGECKO_IDS)) {
+  for (const [symbol, cgId] of assetMap) {
     const usdPrice = cgData[cgId]?.usd
     if (!usdPrice) continue
 
-    rows.push({
-      base_asset: symbol,
-      quote_asset: 'USD',
-      rate: usdPrice,
-      source: 'coingecko',
-      fetched_at: now,
-    })
-
-    rows.push({
-      base_asset: symbol,
-      quote_asset: 'NGN',
-      rate: usdPrice * usdToNgn,
-      source: 'coingecko+oxr',
-      fetched_at: now,
-    })
+    rows.push({ base_asset: symbol, quote_asset: 'USD', rate: usdPrice,
+                source: 'coingecko', fetched_at: now })
+    rows.push({ base_asset: symbol, quote_asset: 'NGN', rate: usdPrice * usdToNgn,
+                source: 'coingecko+oxr', fetched_at: now })
   }
 
-  // USD/NGN pair
-  rows.push({
-    base_asset: 'USD',
-    quote_asset: 'NGN',
-    rate: usdToNgn,
-    source: 'openexchangerates',
-    fetched_at: now,
-  })
+  // USD ↔ NGN pair
+  rows.push({ base_asset: 'USD', quote_asset: 'NGN', rate: usdToNgn,
+              source: 'openexchangerates', fetched_at: now })
 
-  await supabase
+  if (rows.length === 0) throw new Error('No rates fetched from CoinGecko')
+
+  const { error: upsertErr } = await supabase
     .from('exchange_rates')
     .upsert(rows, { onConflict: 'base_asset,quote_asset' })
+  if (upsertErr) throw upsertErr
+
+  return { inserted: rows.length }
 }
 
 /**
  * Get the exchange rate between two assets.
- * Reads from the cached exchange_rates table.
+ * Reads from the cached `exchange_rates` table.
  * Falls back to refreshing if the cache is stale or empty.
  */
 export async function getRate(
@@ -114,7 +115,6 @@ export async function getRate(
 ): Promise<number> {
   const supabase = getSupabaseAdmin()
 
-  // Direct lookup
   const { data } = await supabase
     .from('exchange_rates')
     .select('rate, fetched_at')
@@ -123,16 +123,13 @@ export async function getRate(
     .single()
 
   if (data) {
-    // Refresh if stale (> 2 minutes)
     const age = Date.now() - new Date(data.fetched_at).getTime()
     if (age > 120_000) {
-      // Refresh in background; return current value immediately
       refreshExchangeRates().catch(console.error)
     }
     return Number(data.rate)
   }
 
-  // No cached rate — fetch fresh
   await refreshExchangeRates()
 
   const { data: fresh } = await supabase
@@ -148,5 +145,3 @@ export async function getRate(
 
   return Number(fresh.rate)
 }
-
-export { SUPPORTED_CRYPTO }

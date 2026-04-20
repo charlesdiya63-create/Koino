@@ -163,7 +163,7 @@ export default function KYCStep2({ userId, onComplete }: KYCStep2Props) {
           }}>
             <div style={{
               width: 160, height: 200,
-              border: '2px solid rgba(16,185,129,0.6)',
+              border: '2px solid rgba(20,184,166,0.6)',
               borderRadius: '50%',
             }} />
           </div>

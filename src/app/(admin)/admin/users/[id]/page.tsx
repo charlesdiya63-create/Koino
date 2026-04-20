@@ -1,10 +1,12 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, Wallet, Receipt } from 'lucide-react'
+import { ArrowLeft, Wallet, Receipt, Mail } from 'lucide-react'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { Badge } from '@/components/ui/Badge'
 import { formatCrypto, formatRelativeTime } from '@/lib/utils'
 import UserActionButtons from './UserActionButtons'
+import AdjustBalanceButton from './AdjustBalanceButton'
+import AdjustAnyBalanceButton from './AdjustAnyBalanceButton'
 import type { SupportedAsset, KYCStatus, TransactionStatus, TransactionType } from '@/types'
 
 export const dynamic = 'force-dynamic'
@@ -42,6 +44,7 @@ export default async function UserDetailPage({ params }: PageProps) {
     { data: wallets },
     { data: transactions },
     { data: kycSubmissions },
+    authUserResp,
   ] = await Promise.all([
     supabase.from('profiles').select('*').eq('id', id).single(),
     supabase.from('wallets').select('*').eq('user_id', id).order('asset'),
@@ -56,7 +59,10 @@ export default async function UserDetailPage({ params }: PageProps) {
       .select('*')
       .eq('user_id', id)
       .order('submitted_at', { ascending: false }),
+    supabase.auth.admin.getUserById(id),
   ])
+
+  const email = authUserResp?.data?.user?.email ?? null
 
   if (!profile) notFound()
 
@@ -83,11 +89,23 @@ export default async function UserDetailPage({ params }: PageProps) {
             <h1 style={{ fontSize: 'var(--text-2xl)', fontWeight: 800, color: 'var(--color-text-primary)', margin: '0 0 6px' }}>
               {profile.display_name ?? profile.username ?? 'Unknown user'}
             </h1>
-            {profile.username && (
-              <p style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)', margin: '0 0 16px' }}>
-                @{profile.username}
-              </p>
-            )}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 2, marginBottom: 16 }}>
+              {email && (
+                <p style={{
+                  color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)',
+                  margin: 0, display: 'inline-flex', alignItems: 'center', gap: 6,
+                  fontFamily: 'var(--font-mono)',
+                }}>
+                  <Mail size={13} />
+                  {email}
+                </p>
+              )}
+              {profile.username && (
+                <p style={{ color: 'var(--color-text-tertiary)', fontSize: 'var(--text-xs)', margin: 0 }}>
+                  @{profile.username}
+                </p>
+              )}
+            </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <Badge variant={kycVariant(profile.kyc_status)}>
                 KYC: {profile.kyc_status}
@@ -102,11 +120,17 @@ export default async function UserDetailPage({ params }: PageProps) {
           </div>
 
           {/* Action buttons — client component */}
-          <UserActionButtons
-            userId={id}
-            isActive={profile.is_active}
-            kycStatus={profile.kyc_status}
-          />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'flex-end' }}>
+            <AdjustAnyBalanceButton
+              userId={id}
+              wallets={(wallets ?? []).map((w) => ({ asset: w.asset, balance: w.balance }))}
+            />
+            <UserActionButtons
+              userId={id}
+              isActive={profile.is_active}
+              kycStatus={profile.kyc_status}
+            />
+          </div>
         </div>
 
         {/* Profile fields */}
@@ -116,6 +140,7 @@ export default async function UserDetailPage({ params }: PageProps) {
           paddingTop: 24, borderTop: '1px solid var(--color-border)',
         }}>
           {[
+            { label: 'Email',       value: email ?? '—' },
             { label: 'User ID',     value: profile.id },
             { label: 'Phone',       value: profile.phone ?? '—' },
             { label: 'Registered',  value: new Date(profile.created_at).toLocaleString() },
@@ -151,7 +176,7 @@ export default async function UserDetailPage({ params }: PageProps) {
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr>
-                  {['Asset', 'Balance', 'Locked', 'Deposit address'].map((h) => (
+                  {['Asset', 'Balance', 'Locked', 'Deposit address', ''].map((h) => (
                     <th key={h} style={{ padding: '10px 16px', textAlign: 'left', fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--color-text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '1px solid var(--color-border)' }}>
                       {h}
                     </th>
@@ -170,6 +195,13 @@ export default async function UserDetailPage({ params }: PageProps) {
                     </td>
                     <td style={{ padding: '12px 16px', fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--color-text-tertiary)', maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {w.deposit_address ?? '—'}
+                    </td>
+                    <td style={{ padding: '12px 16px', textAlign: 'right' }}>
+                      <AdjustBalanceButton
+                        userId={id}
+                        asset={w.asset}
+                        currentBalance={w.balance}
+                      />
                     </td>
                   </tr>
                 ))}

@@ -20,6 +20,16 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: 'Koino — Crypto, finally simple.',
   description: 'Buy, sell, and send crypto with confidence. No jargon, no complexity.',
+  icons: {
+    icon:      '/favicon.png',
+    shortcut:  '/favicon.png',
+    apple:     '/apple-icon.png',
+  },
+  openGraph: {
+    title: 'Koino',
+    description: 'Crypto, finally simple.',
+    images: ['/koino-logo.png'],
+  },
 }
 
 export default function RootLayout({

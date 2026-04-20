@@ -1,27 +1,37 @@
 @import "tailwindcss";
 
 @theme {
-  /* Colors - Dark Mode (default) */
+  /* ── Surfaces ────────────────────────────────────────────────── */
   --color-bg: #0A0E1A;
-  --color-surface: #111827;
+  --color-surface: #101726;
   --color-surface-elevated: #1A2235;
-  --color-border: #1F2937;
-  --color-primary: #10B981;
-  --color-primary-dark: #059669;
-  --color-primary-light: #D1FAE5;
+  --color-surface-hover: #222B40;
+  --color-border: #1F2A3F;
+  --color-border-strong: #2B3852;
+
+  /* ── Brand ───────────────────────────────────────────────────── */
+  --color-primary: #14B8A6;
+  --color-primary-dark: #0F766E;
+  --color-primary-light: rgba(20, 184, 166, 0.12);
+  --color-accent-blue: #4F63F5;
+  --color-accent-blue-soft: rgba(79, 99, 245, 0.15);
+  --color-accent-purple: #8B5CF6;
+
+  /* ── Text ────────────────────────────────────────────────────── */
   --color-text-primary: #F9FAFB;
   --color-text-secondary: #9CA3AF;
-  --color-text-tertiary: #4B5563;
+  --color-text-tertiary: #6B7280;
+
+  /* ── States ──────────────────────────────────────────────────── */
   --color-success: #10B981;
   --color-error: #EF4444;
   --color-warning: #F59E0B;
   --color-info: #3B82F6;
 
-  /* Typography — references CSS vars injected by next/font/google */
+  /* ── Typography ──────────────────────────────────────────────── */
   --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-jetbrains-mono), monospace;
 
-  /* Font sizes */
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-base: 1rem;
@@ -30,69 +40,68 @@
   --text-2xl: 1.5rem;
   --text-3xl: 1.875rem;
   --text-4xl: 2.25rem;
+  --text-5xl: 3rem;
 
-  /* Spacing extras */
-  --spacing-18: 72px;
-  --spacing-22: 88px;
-
-  /* Border radius */
+  /* ── Radius ──────────────────────────────────────────────────── */
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
+  --radius-xl: 24px;
   --radius-full: 9999px;
 
-  /* Shadows */
+  /* ── Shadows ─────────────────────────────────────────────────── */
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
   --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.5);
 
-  /* Transitions */
+  /* ── Motion ──────────────────────────────────────────────────── */
   --transition-fast: 150ms ease-out;
   --transition-base: 250ms ease-out;
   --transition-slow: 350ms ease-in-out;
 
-  /* Max widths */
+  /* ── Layout ──────────────────────────────────────────────────── */
   --width-app: 480px;
   --width-admin: 1280px;
+  --width-sidebar: 240px;
+  --height-header: 64px;
 }
 
-/* Light mode overrides */
-.light {
-  --color-bg: #F9FAFB;
-  --color-surface: #FFFFFF;
-  --color-surface-elevated: #F3F4F6;
-  --color-border: #E5E7EB;
-  --color-text-primary: #111827;
-  --color-text-secondary: #6B7280;
-  --color-text-tertiary: #9CA3AF;
-}
-
-html {
+html, body {
   background-color: var(--color-bg);
   color: var(--color-text-primary);
-}
-
-body {
   font-family: var(--font-sans);
-  background-color: var(--color-bg);
-  color: var(--color-text-primary);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  margin: 0;
+  padding: 0;
 }
 
-/* Skeleton pulse animation */
+/* ── Animations ──────────────────────────────────────────────── */
 @keyframes pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.4; }
 }
 
-/* Focus visible ring for accessibility */
+@keyframes slideInLeft {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(0); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* ── Utility helpers ─────────────────────────────────────────── */
 :focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
-/* Remove default input placeholder color */
 ::placeholder {
   color: var(--color-text-tertiary);
 }
+
+/* Hide scrollbar but keep scroll (used for horizontal chip rows) */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }

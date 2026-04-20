@@ -34,6 +34,14 @@ export function formatUSD(amount: number): string {
 }
 
 /**
+ * Format an amount in the user's preferred display currency.
+ * Pair with `useCurrency()` to get the currency code.
+ */
+export function formatCurrency(amount: number, currency: 'USD' | 'NGN'): string {
+  return currency === 'NGN' ? formatNGN(amount) : formatUSD(amount)
+}
+
+/**
  * Format a crypto amount with the appropriate decimal places.
  * e.g. formatCrypto(0.00012345, 'BTC') → "0.00012345 BTC"
  */

@@ -56,7 +56,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
               e.currentTarget.style.borderColor = error
                 ? 'var(--color-error)'
                 : 'var(--color-primary)'
-              e.currentTarget.style.boxShadow = `0 0 0 2px ${error ? 'rgba(239,68,68,0.2)' : 'rgba(16,185,129,0.2)'}`
+              e.currentTarget.style.boxShadow = `0 0 0 2px ${error ? 'rgba(239,68,68,0.2)' : 'rgba(20,184,166,0.2)'}`
             }}
             onBlur={(e) => {
               e.currentTarget.style.borderColor = error

@@ -97,6 +97,35 @@ export interface PlatformSetting {
   updated_at: string
 }
 
+export interface PlatformDepositAddress {
+  asset: SupportedAsset
+  address: string | null
+  network: string | null
+  memo: string | null
+  network_fee: string           // NUMERIC — fee charged on withdrawal
+  min_withdrawal: string        // NUMERIC — minimum withdrawal amount
+  fee_asset: string | null      // Native gas token for this network (e.g. TRX on TRC-20)
+  is_active: boolean
+  updated_by: string | null
+  updated_at: string
+}
+
+export interface PlatformAsset {
+  symbol: string
+  name: string
+  decimals: number
+  coingecko_id: string | null
+  icon_color: string | null
+  icon_url: string | null
+  sort_order: number
+  is_active: boolean
+  /** When set, this asset is a child of another asset (e.g. USDT_ERC20 → 'USDT').
+   *  Children are hidden from user UI; the parent aggregates them. */
+  group_symbol: string | null
+  created_at: string
+  updated_at: string
+}
+
 // ----------------------------------------------------------------
 // UI / domain types
 // ----------------------------------------------------------------
